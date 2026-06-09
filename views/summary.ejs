@@ -1,0 +1,225 @@
+<%
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const monthName = monthNames[month];
+
+  const prevMonth = month === 0 ? 11 : month - 1;
+  const prevYear = month === 0 ? year - 1 : year;
+  const nextMonth = month === 11 ? 0 : month + 1;
+  const nextYear = month === 11 ? year + 1 : year;
+
+  const radius = 45;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (completionRate / 100) * circumference;
+
+  const priorityTotal = byPriority.high + byPriority.medium + byPriority.low;
+  const pctHigh = priorityTotal ? Math.round((byPriority.high / priorityTotal) * 100) : 0;
+  const pctMedium = priorityTotal ? Math.round((byPriority.medium / priorityTotal) * 100) : 0;
+  const pctLow = priorityTotal ? Math.round((byPriority.low / priorityTotal) * 100) : 0;
+
+  const categoryNames = Object.keys(byCategory);
+%>
+
+<div class="block">
+  <div class="cal-header">
+    <div class="cal-title">Сводка за <%= monthName %> <%= year %></div>
+    <div class="cal-nav">
+      <a href="/summary?year=<%= prevYear %>&month=<%= prevMonth %>" class="icon-btn" title="Предыдущий месяц">
+        <i class="ti ti-chevron-left"></i>
+      </a>
+      <a href="/summary" class="btn-secondary">Текущий</a>
+      <a href="/summary?year=<%= nextYear %>&month=<%= nextMonth %>" class="icon-btn" title="Следующий месяц">
+        <i class="ti ti-chevron-right"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
+<% if (total === 0) { %>
+  <div class="block">
+    <div class="empty">
+      <i class="ti ti-chart-pie"></i>
+      За <%= monthName %> <%= year %> задач не было.<br>
+      Добавьте задачи, чтобы увидеть аналитику.
+    </div>
+  </div>
+<% } else { %>
+
+  <div class="summary-grid">
+    <div class="block">
+      <h2><i class="ti ti-circle-check"></i> Выполнение</h2>
+      <div class="completion-ring-wrap">
+        <svg class="ring" viewBox="0 0 110 110">
+          <circle class="ring-bg" cx="55" cy="55" r="<%= radius %>"></circle>
+          <circle class="ring-fg" cx="55" cy="55" r="<%= radius %>"
+                  stroke-dasharray="<%= circumference %>"
+                  stroke-dashoffset="<%= dashOffset %>"></circle>
+          <text x="55" y="62" text-anchor="middle" class="ring-text"><%= completionRate %>%</text>
+        </svg>
+        <div class="completion-info">
+          <div class="big"><%= done %> из <%= total %></div>
+          <div>задач выполнено</div>
+          <div style="margin-top: 10px; color: var(--text-tertiary); font-size: 12px;">
+            Осталось: <%= todo %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><i class="ti ti-bolt"></i> По приоритетам</h2>
+      <div class="bar-row">
+        <div class="bar-label">
+          <span style="display:inline-block;width:8px;height:8px;background:var(--red);border-radius:2px;margin-right:6px;"></span>
+          Высокий
+        </div>
+        <div class="bar"><div style="width: <%= pctHigh %>%; background: var(--red);"></div></div>
+        <div class="bar-value"><%= byPriority.high %></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">
+          <span style="display:inline-block;width:8px;height:8px;background:var(--amber);border-radius:2px;margin-right:6px;"></span>
+          Средний
+        </div>
+        <div class="bar"><div style="width: <%= pctMedium %>%; background: var(--amber);"></div></div>
+        <div class="bar-value"><%= byPriority.medium %></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">
+          <span style="display:inline-block;width:8px;height:8px;background:var(--green);border-radius:2px;margin-right:6px;"></span>
+          Низкий
+        </div>
+        <div class="bar"><div style="width: <%= pctLow %>%; background: var(--green);"></div></div>
+        <div class="bar-value"><%= byPriority.low %></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2><i class="ti ti-tag"></i> По категориям</h2>
+    <% if (categoryNames.length === 0) { %>
+      <div style="font-size: 13px; color: var(--text-tertiary);">Нет данных по категориям</div>
+    <% } else { %>
+      <% for (let i = 0; i < categoryNames.length; i++) {
+        const catName = categoryNames[i];
+        const data = byCategory[catName];
+        const pct = data.total ? Math.round((data.done / data.total) * 100) : 0;
+        const barPct = total ? Math.round((data.total / total) * 100) : 0;
+      %>
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="width: 10px; height: 10px; background: <%= data.color %>; border-radius: 3px;"></span>
+              <span style="font-size: 13px; font-weight: 500;"><%= catName %></span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-secondary);">
+              <%= data.done %>/<%= data.total %> · <%= pct %>%
+            </div>
+          </div>
+          <div class="bar">
+            <div style="width: <%= barPct %>%; background: <%= data.color %>;"></div>
+          </div>
+        </div>
+      <% } %>
+    <% } %>
+  </div>
+
+  <div class="block">
+    <h2><i class="ti ti-list-numbers"></i> Итоги месяца</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div style="padding: 12px; background: var(--bg-subtle); border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Всего задач</div>
+        <div style="font-size: 22px; font-weight: 600;"><%= total %></div>
+      </div>
+      <div style="padding: 12px; background: var(--bg-subtle); border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Выполнено</div>
+        <div style="font-size: 22px; font-weight: 600; color: var(--green);"><%= done %></div>
+      </div>
+      <div style="padding: 12px; background: var(--bg-subtle); border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">В процессе</div>
+        <div style="font-size: 22px; font-weight: 600;"><%= todo %></div>
+      </div>
+      <div style="padding: 12px; background: var(--bg-subtle); border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Эффективность</div>
+        <div style="font-size: 22px; font-weight: 600;"><%= completionRate %>%</div>
+      </div>
+    </div>
+  </div>
+
+
+<!-- ГРАФИК ДИНАМИКИ ПО ДНЯМ -->
+  <div class="block">
+    <h2><i class="ti ti-chart-bar"></i> Динамика за месяц</h2>
+    <div style="position: relative; height: 280px;">
+      <canvas id="dynamicsChart"></canvas>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    (function() {
+      const ctx = document.getElementById('dynamicsChart');
+      if (!ctx) return;
+
+      const days = <%- JSON.stringify(Array.from({length: daysInMonth}, (_, i) => i + 1)) %>;
+      const created = <%- JSON.stringify(dailyCreated) %>;
+      const done = <%- JSON.stringify(dailyDone) %>;
+
+      // Определяем цвета в зависимости от темы
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? 'rgba(255,255,255,0.65)' : '#525252';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : '#ececec';
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: days,
+          datasets: [
+            {
+              label: 'Создано',
+              data: created,
+              backgroundColor: isDark ? 'rgba(120,119,198,0.5)' : 'rgba(83,74,183,0.3)',
+              borderColor: isDark ? '#7877dd' : '#534ab7',
+              borderWidth: 1,
+              borderRadius: 4
+            },
+            {
+              label: 'Выполнено',
+              data: done,
+              backgroundColor: isDark ? 'rgba(34,197,94,0.5)' : 'rgba(34,197,94,0.4)',
+              borderColor: '#22c55e',
+              borderWidth: 1,
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: textColor, font: { size: 12 } }
+            },
+            tooltip: {
+              callbacks: {
+                title: (items) => 'День ' + items[0].label
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'День месяца', color: textColor },
+              ticks: { color: textColor, font: { size: 10 } },
+              grid: { color: gridColor }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: textColor, stepSize: 1, font: { size: 10 } },
+              grid: { color: gridColor }
+            }
+          }
+        }
+      });
+    })();
+  </script>
+
+<% } %>

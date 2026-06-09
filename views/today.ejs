@@ -1,0 +1,252 @@
+<%
+  function priorityLabel(p) { return p === 'high' ? 'Высокий' : p === 'medium' ? 'Средний' : 'Низкий'; }
+  function priorityTagClass(p) { return p === 'high' ? 'red' : p === 'medium' ? 'amber' : 'green'; }
+%>
+
+<!-- ФОРМА НОВОЙ ЗАДАЧИ С ПОДЗАДАЧАМИ И КАТЕГОРИЯМИ -->
+<div class="block">
+  <h2><i class="ti ti-plus"></i> Новая задача</h2>
+  <% if (typeof query !== 'undefined' && query.error === 'missing_fields') { %>
+    <div class="error" style="margin-bottom: 14px;">
+      <i class="ti ti-alert-circle"></i> Укажите название задачи и дедлайн
+    </div>
+  <% } %>
+  <form method="POST" action="/tasks" class="task-form" id="newTaskForm">
+    <input type="hidden" name="redirect_to" value="/">
+    <input type="text" name="title" placeholder="Что нужно сделать?" required>
+    <textarea name="description" placeholder="Описание (необязательно)"></textarea>
+
+    <div class="form-grid">
+      <div>
+        <label>Дедлайн</label>
+        <input type="datetime-local" name="deadline" required>
+      </div>
+      <div>
+        <label>Приоритет</label>
+        <select name="priority">
+          <option value="low">Низкий</option>
+          <option value="medium" selected>Средний</option>
+          <option value="high">Высокий</option>
+        </select>
+      </div>
+      <div>
+        <label>Категория</label>
+        <div class="category-field">
+          <select name="category_id" id="categorySelect">
+            <option value="">Без категории</option>
+            <% categories.forEach(cat => { %>
+              <option value="<%= cat.id %>"><%= cat.name %></option>
+            <% }) %>
+          </select>
+          <button type="button" class="cat-add-btn" id="catAddToggle" title="Добавить категорию">
+            <i class="ti ti-plus"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- СКРЫТАЯ ФОРМА ДОБАВЛЕНИЯ КАТЕГОРИИ (показывается по кнопке +) -->
+    <div class="cat-inline-add" id="catInlineAdd" style="display: none;">
+      <input type="text" id="newCatName" placeholder="Название категории">
+      <input type="color" id="newCatColor" value="#3b82f6">
+      <button type="button" class="btn-secondary" id="catSaveBtn">Создать</button>
+      <button type="button" class="btn-secondary" id="catCancelBtn">Отмена</button>
+    </div>
+
+    <!-- ПОДЗАДАЧИ (добавляются через JS) -->
+    <div class="new-subtasks">
+      <label style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.3px;">Подзадачи</label>
+      <div id="subtaskList" class="new-subtask-list"></div>
+      <div class="new-subtask-input">
+        <input type="text" id="subtaskInput" placeholder="Впишите подзадачу...">
+      </div>
+      <button type="button" class="btn-add-subtask" id="addSubtaskBtn">
+        <i class="ti ti-plus"></i> Добавить подзадачу
+      </button>
+    </div>
+
+    <button type="submit" class="btn-primary"><i class="ti ti-plus"></i> Добавить задачу</button>
+  </form>
+</div>
+
+<!-- СКРЫТАЯ ФОРМА ДЛЯ СОЗДАНИЯ КАТЕГОРИИ (реальная отправка на сервер) -->
+<form method="POST" action="/categories" id="realCatForm" style="display: none;">
+  <input type="hidden" name="redirect_to" value="/">
+  <input type="hidden" name="name" id="realCatName">
+  <input type="hidden" name="color" id="realCatColor">
+</form>
+
+<!-- ПРОСРОЧЕННОЕ -->
+<% if (overdueTasks.length > 0) { %>
+  <div class="block">
+    <h2><i class="ti ti-alert-triangle" style="color: var(--red);"></i> Просроченное <span class="count"><%= overdueTasks.length %></span></h2>
+    <div class="task-list">
+      <% overdueTasks.forEach(task => { 
+        const isDone = task.status === 'done';
+        let classes = ['task', 'priority-' + task.priority, 'overdue'];
+        if (isDone) classes.push('done');
+      %>
+        <div class="<%= classes.join(' ') %>">
+          <form method="POST" action="/tasks/<%= task.id %>/toggle" class="inline-form">
+            <button type="submit" class="checkbox-btn">
+              <% if (isDone) { %><i class="ti ti-check"></i><% } %>
+            </button>
+          </form>
+          <div class="task-body">
+            <div class="task-title"><%= task.title %></div>
+            <% if (task.description) { %><div class="task-desc"><%= task.description %></div><% } %>
+            <div class="task-meta">
+              <span class="tag solid-red">Просрочено</span>
+              <span class="tag <%= priorityTagClass(task.priority) %>"><%= priorityLabel(task.priority) %></span>
+              <% if (task.category_name) { %>
+                <span class="tag cat" style="background: <%= task.category_color %>"><%= task.category_name %></span>
+              <% } %>
+              <% if (task.deadline) { %>
+                <span class="time"><i class="ti ti-clock"></i> <%= new Date(task.deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %></span>
+              <% } %>
+              <% if (task.subtaskTotal > 0) { %>
+                <span class="subtask-badge"><i class="ti ti-list-check"></i> <%= task.subtaskDone %>/<%= task.subtaskTotal %></span>
+              <% } %>
+            </div>
+          </div>
+          <div class="task-actions">
+            <a href="/tasks/<%= task.id %>/edit" class="task-action-btn" title="Редактировать"><i class="ti ti-pencil"></i></a>
+            <form method="POST" action="/tasks/<%= task.id %>/delete" class="inline-form">
+              <button type="submit" class="task-action-btn delete" title="Удалить"><i class="ti ti-trash"></i></button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% } %>
+
+<!-- ЗАДАЧИ НА СЕГОДНЯ -->
+<div class="block">
+  <h2><i class="ti ti-bolt"></i> На сегодня <span class="count"><%= todayTasks.length %></span></h2>
+  <% if (todayTasks.length === 0) { %>
+    <div class="empty"><i class="ti ti-coffee"></i>На сегодня задач нет</div>
+  <% } else { %>
+    <div class="task-list">
+      <% todayTasks.forEach(task => {
+        const isDone = task.status === 'done';
+        const isOverdue = task.deadline && new Date(task.deadline) < new Date() && !isDone;
+        let classes = ['task', 'priority-' + task.priority];
+        if (isDone) classes.push('done');
+        if (isOverdue) classes.push('overdue');
+      %>
+        <div class="<%= classes.join(' ') %>">
+          <form method="POST" action="/tasks/<%= task.id %>/toggle" class="inline-form">
+            <button type="submit" class="checkbox-btn">
+              <% if (isDone) { %><i class="ti ti-check"></i><% } %>
+            </button>
+          </form>
+          <div class="task-body">
+            <div class="task-title"><%= task.title %></div>
+            <% if (task.description) { %><div class="task-desc"><%= task.description %></div><% } %>
+            <div class="task-meta">
+              <span class="tag <%= priorityTagClass(task.priority) %>"><%= priorityLabel(task.priority) %></span>
+              <% if (task.category_name) { %>
+                <span class="tag cat" style="background: <%= task.category_color %>"><%= task.category_name %></span>
+              <% } %>
+              <% if (task.deadline) { %>
+                <span class="time"><i class="ti ti-clock"></i> <%= new Date(task.deadline).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) %></span>
+              <% } %>
+              <% if (task.subtaskTotal > 0) { %>
+                <span class="subtask-badge"><i class="ti ti-list-check"></i> <%= task.subtaskDone %>/<%= task.subtaskTotal %></span>
+              <% } %>
+            </div>
+          </div>
+          <div class="task-actions">
+            <a href="/tasks/<%= task.id %>/edit" class="task-action-btn" title="Редактировать"><i class="ti ti-pencil"></i></a>
+            <form method="POST" action="/tasks/<%= task.id %>/delete" class="inline-form">
+              <button type="submit" class="task-action-btn delete" title="Удалить"><i class="ti ti-trash"></i></button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<!-- JAVASCRIPT ДЛЯ ПОДЗАДАЧ И КАТЕГОРИЙ -->
+<script>
+(function() {
+  // ===== ПОДЗАДАЧИ =====
+  const subtaskInput = document.getElementById('subtaskInput');
+  const subtaskList = document.getElementById('subtaskList');
+  const addSubtaskBtn = document.getElementById('addSubtaskBtn');
+
+  function addSubtask() {
+    const value = subtaskInput.value.trim();
+    if (!value) return;
+
+    const item = document.createElement('div');
+    item.className = 'new-subtask-item';
+
+    const text = document.createElement('span');
+    text.textContent = value;
+    text.className = 'new-subtask-text';
+
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'subtasks[]';
+    hidden.value = value;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'new-subtask-remove';
+    removeBtn.innerHTML = '<i class="ti ti-x"></i>';
+    removeBtn.onclick = function() { item.remove(); };
+
+    item.appendChild(text);
+    item.appendChild(hidden);
+    item.appendChild(removeBtn);
+    subtaskList.appendChild(item);
+
+    subtaskInput.value = '';
+    subtaskInput.focus();
+  }
+
+  if (addSubtaskBtn) addSubtaskBtn.addEventListener('click', addSubtask);
+  if (subtaskInput) {
+    subtaskInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addSubtask();
+      }
+    });
+  }
+
+  // ===== БЫСТРОЕ ДОБАВЛЕНИЕ КАТЕГОРИИ =====
+  const catAddToggle = document.getElementById('catAddToggle');
+  const catInlineAdd = document.getElementById('catInlineAdd');
+  const catCancelBtn = document.getElementById('catCancelBtn');
+  const catSaveBtn = document.getElementById('catSaveBtn');
+  const newCatName = document.getElementById('newCatName');
+  const newCatColor = document.getElementById('newCatColor');
+
+  if (catAddToggle) {
+    catAddToggle.addEventListener('click', function() {
+      catInlineAdd.style.display = catInlineAdd.style.display === 'none' ? 'flex' : 'none';
+      if (catInlineAdd.style.display === 'flex') newCatName.focus();
+    });
+  }
+  if (catCancelBtn) {
+    catCancelBtn.addEventListener('click', function() {
+      catInlineAdd.style.display = 'none';
+      newCatName.value = '';
+    });
+  }
+  if (catSaveBtn) {
+    catSaveBtn.addEventListener('click', function() {
+      const name = newCatName.value.trim();
+      if (!name) return;
+      // Заполняем скрытую реальную форму и отправляем
+      document.getElementById('realCatName').value = name;
+      document.getElementById('realCatColor').value = newCatColor.value;
+      document.getElementById('realCatForm').submit();
+    });
+  }
+})();
+</script>

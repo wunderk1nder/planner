@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Мои задачи — Планировщик</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Планировщик задач</h1>
+    <div class="user-info">
+      Привет, <%= user.name %>!
+      <a href="/logout" class="btn-link">Выйти</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Новая задача</h2>
+      <form method="POST" action="/tasks" class="task-form">
+        <input type="text" name="title" placeholder="Название задачи" required>
+        <textarea name="description" placeholder="Описание (необязательно)"></textarea>
+        <div class="form-row">
+          <div>
+            <label>Дедлайн</label>
+            <input type="datetime-local" name="deadline">
+          </div>
+          <div>
+            <label>Приоритет</label>
+            <select name="priority">
+              <option value="low">Низкий</option>
+              <option value="medium" selected>Средний</option>
+              <option value="high">Высокий</option>
+            </select>
+          </div>
+          <div>
+            <label>Категория</label>
+            <select name="category_id">
+              <option value="">Без категории</option>
+              <% categories.forEach(cat => { %>
+                <option value="<%= cat.id %>"><%= cat.name %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+        <button type="submit">Добавить задачу</button>
+      </form>
+    </section>
+
+    <section class="filters">
+      <a href="/?filter=all" class="<%= filter === 'all' ? 'active' : '' %>">Все</a>
+      <a href="/?filter=todo" class="<%= filter === 'todo' ? 'active' : '' %>">Активные</a>
+      <a href="/?filter=done" class="<%= filter === 'done' ? 'active' : '' %>">Выполненные</a>
+    </section>
+
+    <section class="tasks-list">
+      <% if (tasks.length === 0) { %>
+        <p class="empty">Задач пока нет. Добавьте первую!</p>
+      <% } %>
+      <% tasks.forEach(task => { %>
+        <div class="task task-<%= task.priority %> <%= task.status === 'done' ? 'task-done' : '' %>">
+          <form method="POST" action="/tasks/<%= task.id %>/toggle" class="inline">
+            <button type="submit" class="checkbox">
+              <%= task.status === 'done' ? '✓' : '○' %>
+            </button>
+          </form>
+          <div class="task-content">
+            <div class="task-title"><%= task.title %></div>
+            <% if (task.description) { %>
+              <div class="task-desc"><%= task.description %></div>
+            <% } %>
+            <div class="task-meta">
+              <span class="priority-badge priority-<%= task.priority %>">
+                <%= task.priority === 'high' ? 'Высокий' : task.priority === 'medium' ? 'Средний' : 'Низкий' %>
+              </span>
+              <% if (task.category_name) { %>
+                <span class="cat-badge" style="background: <%= task.category_color %>">
+                  <%= task.category_name %>
+                </span>
+              <% } %>
+              <% if (task.deadline) { %>
+                <span class="deadline">📅 <%= new Date(task.deadline).toLocaleString('ru-RU') %></span>
+              <% } %>
+            </div>
+          </div>
+          <form method="POST" action="/tasks/<%= task.id %>/delete" class="inline">
+            <button type="submit" class="btn-delete">✕</button>
+          </form>
+        </div>
+      <% }) %>
+    </section>
+
+    <section class="card">
+      <h2>Категории</h2>
+      <form method="POST" action="/categories" class="cat-form">
+        <input type="text" name="name" placeholder="Название категории" required>
+        <input type="color" name="color" value="#3498db">
+        <button type="submit">Добавить</button>
+      </form>
+      <div class="cat-list">
+        <% categories.forEach(cat => { %>
+          <div class="cat-item">
+            <span class="cat-badge" style="background: <%= cat.color %>"><%= cat.name %></span>
+            <form method="POST" action="/categories/<%= cat.id %>/delete" class="inline">
+              <button type="submit" class="btn-delete-small">✕</button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

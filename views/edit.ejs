@@ -1,0 +1,134 @@
+<%
+  let deadlineValue = '';
+  if (task.deadline) {
+    const d = new Date(task.deadline);
+    const pad = (n) => String(n).padStart(2, '0');
+    deadlineValue = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate())
+      + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+%>
+
+<div class="block">
+  <h2><i class="ti ti-pencil"></i> Редактирование задачи</h2>
+
+  <!-- ОСНОВНАЯ ФОРМА РЕДАКТИРОВАНИЯ -->
+  <form method="POST" action="/tasks/<%= task.id %>/edit" class="edit-form" id="editForm">
+    <input type="hidden" name="redirect_to" value="/all">
+
+    <label>Название</label>
+    <input type="text" name="title" value="<%= task.title %>" required>
+
+    <label>Описание</label>
+    <textarea name="description"><%= task.description || '' %></textarea>
+
+    <label>Дедлайн</label>
+    <input type="datetime-local" name="deadline" value="<%= deadlineValue %>">
+
+    <label>Приоритет</label>
+    <select name="priority">
+      <option value="low" <%= task.priority === 'low' ? 'selected' : '' %>>Низкий</option>
+      <option value="medium" <%= task.priority === 'medium' ? 'selected' : '' %>>Средний</option>
+      <option value="high" <%= task.priority === 'high' ? 'selected' : '' %>>Высокий</option>
+    </select>
+
+    <label>Категория</label>
+    <select name="category_id">
+      <option value="">Без категории</option>
+      <% categories.forEach(cat => { %>
+        <option value="<%= cat.id %>" <%= task.category_id === cat.id ? 'selected' : '' %>>
+          <%= cat.name %>
+        </option>
+      <% }) %>
+    </select>
+
+    <div class="edit-actions" style="margin-top: 8px;">
+      <button type="submit" class="btn-primary">
+        <i class="ti ti-check"></i> Сохранить
+      </button>
+      <a href="/all" class="btn-secondary">
+        <i class="ti ti-x"></i> Отмена
+      </a>
+    </div>
+  </form>
+</div>
+
+
+<!-- БЛОК ПОДЗАДАЧ -->
+<div class="block">
+  <%
+    const totalSub = subtasks.length;
+    const doneSub = subtasks.filter(s => s.is_done).length;
+    const progressPct = totalSub > 0 ? Math.round((doneSub / totalSub) * 100) : 0;
+  %>
+  <h2>
+    <i class="ti ti-list-check"></i> Подзадачи
+    <% if (totalSub > 0) { %>
+      <span class="count"><%= doneSub %> / <%= totalSub %></span>
+    <% } %>
+  </h2>
+
+  <% if (totalSub > 0) { %>
+    <div class="subtask-progress">
+      <div class="subtask-progress-bar" style="width: <%= progressPct %>%"></div>
+    </div>
+  <% } %>
+
+  <div class="subtask-list">
+    <% subtasks.forEach(sub => { %>
+      <div class="subtask-item <%= sub.is_done ? 'done' : '' %>">
+        <form method="POST" action="/subtasks/<%= sub.id %>/toggle" class="inline-form">
+          <button type="submit" class="subtask-check">
+            <% if (sub.is_done) { %><i class="ti ti-check"></i><% } %>
+          </button>
+        </form>
+        <span class="subtask-title"><%= sub.title %></span>
+        <form method="POST" action="/subtasks/<%= sub.id %>/delete" class="inline-form">
+          <button type="submit" class="subtask-delete" title="Удалить"><i class="ti ti-x"></i></button>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+
+  <% if (totalSub === 0) { %>
+    <div style="font-size: 13px; color: var(--text-tertiary); margin-bottom: 12px;">
+      Пока нет подзадач. Разбейте задачу на шаги.
+    </div>
+  <% } %>
+
+  <form method="POST" action="/tasks/<%= task.id %>/subtasks" class="subtask-add-form">
+    <input type="text" name="title" placeholder="Добавить подзадачу..." required>
+    <button type="submit" class="btn-secondary"><i class="ti ti-plus"></i></button>
+  </form>
+</div>
+
+
+<!-- БЛОК СТАТУСА (отдельная форма, вне формы редактирования) -->
+<div class="block">
+  <h2><i class="ti ti-checkbox"></i> Статус задачи</h2>
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <% if (task.status === 'done') { %>
+      <span class="tag green">✓ Выполнено</span>
+    <% } else { %>
+      <span class="tag amber">В процессе</span>
+    <% } %>
+    <form method="POST" action="/tasks/<%= task.id %>/toggle" class="inline-form">
+      <button type="submit" class="btn-secondary" style="font-size: 12px; padding: 6px 12px;">
+        <%= task.status === 'done' ? 'Вернуть в работу' : 'Отметить выполненной' %>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- БЛОК УДАЛЕНИЯ (отдельная форма) -->
+<div class="block">
+  <h2><i class="ti ti-trash" style="color: var(--red);"></i> Опасная зона</h2>
+  <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+    Удалённую задачу нельзя будет восстановить.
+  </div>
+  <form method="POST" action="/tasks/<%= task.id %>/delete" class="inline-form"
+        onsubmit="return confirm('Удалить задачу безвозвратно?')">
+    <button type="submit" class="btn-secondary" style="color: var(--red); border-color: var(--red-border);">
+      <i class="ti ti-trash"></i> Удалить задачу
+    </button>
+  </form>
+</div>

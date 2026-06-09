@@ -1,0 +1,137 @@
+<%
+  const pageTitle = 'Все задачи';
+  function priorityLabel(p) {
+    return p === 'high' ? 'Высокий' : p === 'medium' ? 'Средний' : 'Низкий';
+  }
+  function priorityTagClass(p) {
+    return p === 'high' ? 'red' : p === 'medium' ? 'amber' : 'green';
+  }
+%>
+
+<!-- ФОРМА НОВОЙ ЗАДАЧИ -->
+<div class="block">
+  <h2><i class="ti ti-plus"></i> Новая задача</h2>
+  <form method="POST" action="/tasks" class="task-form">
+    <input type="hidden" name="redirect_to" value="/all">
+    <input type="text" name="title" placeholder="Что нужно сделать?" required>
+    <textarea name="description" placeholder="Описание (необязательно)"></textarea>
+    <div class="form-grid">
+      <div>
+        <label>Дедлайн</label>
+        <input type="datetime-local" name="deadline">
+      </div>
+      <div>
+        <label>Приоритет</label>
+        <select name="priority">
+          <option value="low">Низкий</option>
+          <option value="medium" selected>Средний</option>
+          <option value="high">Высокий</option>
+        </select>
+      </div>
+      <div>
+        <label>Категория</label>
+        <select name="category_id">
+          <option value="">Без категории</option>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat.id %>"><%= cat.name %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn-primary">
+      <i class="ti ti-plus"></i> Добавить
+    </button>
+  </form>
+</div>
+
+<!-- ПОИСК -->
+<form method="GET" action="/all" class="search-box">
+  <i class="ti ti-search"></i>
+  <input type="text" name="search" placeholder="Найти задачу..." value="<%= search %>">
+  <% if (filter && filter !== 'all') { %>
+    <input type="hidden" name="filter" value="<%= filter %>">
+  <% } %>
+</form>
+
+<!-- ФИЛЬТРЫ -->
+<div class="filter-pills">
+  <a href="/all<%= search ? '?search=' + encodeURIComponent(search) : '' %>" 
+     class="<%= filter === 'all' ? 'active' : '' %>">
+     Все
+  </a>
+  <a href="/all?filter=todo<%= search ? '&search=' + encodeURIComponent(search) : '' %>" 
+     class="<%= filter === 'todo' ? 'active' : '' %>">
+     Активные
+  </a>
+  <a href="/all?filter=done<%= search ? '&search=' + encodeURIComponent(search) : '' %>" 
+     class="<%= filter === 'done' ? 'active' : '' %>">
+     Выполненные
+  </a>
+</div>
+
+<!-- СПИСОК ЗАДАЧ -->
+<div class="block">
+  <h2><i class="ti ti-list"></i> Задачи <span class="count"><%= tasks.length %></span></h2>
+  <% if (tasks.length === 0) { %>
+    <div class="empty">
+      <i class="ti ti-inbox"></i>
+      <% if (search) { %>
+        Ничего не найдено по запросу «<%= search %>»
+      <% } else { %>
+        Здесь будут все ваши задачи
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="task-list">
+      <% tasks.forEach(task => { 
+        const isDone = task.status === 'done';
+        const isOverdue = task.deadline && new Date(task.deadline) < new Date() && !isDone;
+        let classes = ['task', 'priority-' + task.priority];
+        if (isDone) classes.push('done');
+        if (isOverdue) classes.push('overdue');
+      %>
+        <div class="<%= classes.join(' ') %>">
+          <form method="POST" action="/tasks/<%= task.id %>/toggle" class="inline-form">
+            <button type="submit" class="checkbox-btn">
+              <% if (isDone) { %><i class="ti ti-check"></i><% } %>
+            </button>
+          </form>
+          <div class="task-body">
+            <div class="task-title"><%= task.title %></div>
+            <% if (task.description) { %>
+              <div class="task-desc"><%= task.description %></div>
+            <% } %>
+            <div class="task-meta">
+              <% if (isOverdue) { %>
+                <span class="tag solid-red">Просрочено</span>
+              <% } %>
+              <span class="tag <%= priorityTagClass(task.priority) %>">
+                <%= priorityLabel(task.priority) %>
+              </span>
+              <% if (task.category_name) { %>
+                <span class="tag cat" style="background: <%= task.category_color %>">
+                  <%= task.category_name %>
+                </span>
+              <% } %>
+              <% if (task.deadline) { %>
+                <span class="time"><i class="ti ti-clock"></i>
+                  <%= new Date(task.deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %>
+                </span>
+              <% } %>
+            </div>
+          </div>
+          <div class="task-actions">
+            <a href="/tasks/<%= task.id %>/edit" class="task-action-btn" title="Редактировать">
+              <i class="ti ti-pencil"></i>
+            </a>
+            <form method="POST" action="/tasks/<%= task.id %>/delete" class="inline-form">
+              <button type="submit" class="task-action-btn delete" title="Удалить">
+                <i class="ti ti-trash"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

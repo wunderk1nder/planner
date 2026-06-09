@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="<%= theme %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — Планировщик</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>Создать аккаунт</h1>
+      <div class="subtitle">Начните планировать задачи прямо сейчас</div>
+      <% if (error) { %>
+        <div class="error"><%= error %></div>
+      <% } %>
+      <form method="POST" action="/register">
+        <label>Имя</label>
+        <input type="text" name="name" required autofocus>
+        <label>Email</label>
+        <input type="email" name="email" required>
+        <label>Пароль</label>
+        <input type="password" name="password" required minlength="4">
+        <button type="submit">Создать аккаунт</button>
+      </form>
+      <p class="auth-link">Уже есть аккаунт? <a href="/login">Войти</a></p>
+    </div>
+  </div>
+</body>
+</html>

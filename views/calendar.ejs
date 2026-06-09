@@ -1,0 +1,97 @@
+<%
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const monthName = monthNames[month];
+  const pageTitle = monthName + ' ' + year;
+
+  // Вычисляем сетку календаря
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const daysInMonth = lastDay.getDate();
+  // Понедельник = 0
+  let firstWeekday = firstDay.getDay() - 1;
+  if (firstWeekday < 0) firstWeekday = 6;
+
+  const prevMonth = month === 0 ? 11 : month - 1;
+  const prevYear = month === 0 ? year - 1 : year;
+  const nextMonth = month === 11 ? 0 : month + 1;
+  const nextYear = month === 11 ? year + 1 : year;
+
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+  const todayDate = today.getDate();
+
+  // Дни предыдущего месяца, чтобы заполнить начало сетки
+  const prevMonthLastDay = new Date(year, month, 0).getDate();
+  const leadingDays = [];
+  for (let i = firstWeekday - 1; i >= 0; i--) {
+    leadingDays.push(prevMonthLastDay - i);
+  }
+
+  // Хелпер для ключа даты
+  function dateKey(y, m, d) {
+    return y + '-' + String(m + 1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+  }
+%>
+
+<!-- ЗАГОЛОВОК КАЛЕНДАРЯ -->
+<div class="block">
+  <div class="cal-header">
+    <div class="cal-title"><%= monthName %> <%= year %></div>
+    <div class="cal-nav">
+      <a href="/calendar?year=<%= prevYear %>&month=<%= prevMonth %>" class="icon-btn" title="Предыдущий месяц">
+        <i class="ti ti-chevron-left"></i>
+      </a>
+      <a href="/calendar" class="btn-secondary" title="Сегодня">Сегодня</a>
+      <a href="/calendar?year=<%= nextYear %>&month=<%= nextMonth %>" class="icon-btn" title="Следующий месяц">
+        <i class="ti ti-chevron-right"></i>
+      </a>
+    </div>
+  </div>
+
+  <!-- ДНИ НЕДЕЛИ -->
+  <div class="cal-weekdays">
+    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div>
+    <div>Пт</div><div>Сб</div><div>Вс</div>
+  </div>
+
+  <!-- СЕТКА ДНЕЙ -->
+  <div class="cal-grid">
+    <!-- Дни предыдущего месяца -->
+    <% leadingDays.forEach(d => { %>
+      <div class="cal-day empty-day">
+        <div class="day-num"><%= d %></div>
+      </div>
+    <% }) %>
+
+    <!-- Дни текущего месяца -->
+    <% for (let d = 1; d <= daysInMonth; d++) { 
+      const key = dateKey(year, month, d);
+      const tasks = tasksByDate[key] || [];
+      const isToday = isCurrentMonth && d === todayDate;
+    %>
+      <div class="cal-day <%= isToday ? 'today' : '' %>">
+        <div class="day-num"><%= d %><%= isToday ? ' · сегодня' : '' %></div>
+        <% tasks.slice(0, 3).forEach(task => { %>
+          <a href="/tasks/<%= task.id %>/edit" 
+             class="cal-task priority-<%= task.priority %> <%= task.status === 'done' ? 'done' : '' %>"
+             title="<%= task.title %>">
+            <%= task.title %>
+          </a>
+        <% }) %>
+        <% if (tasks.length > 3) { %>
+          <div style="font-size: 10px; color: var(--text-tertiary); padding-left: 5px;">
+            +<%= tasks.length - 3 %> ещё
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- ЛЕГЕНДА -->
+  <div class="cal-legend">
+    <div><span class="dot" style="background: var(--red);"></span> Высокий</div>
+    <div><span class="dot" style="background: var(--amber);"></span> Средний</div>
+    <div><span class="dot" style="background: var(--green);"></span> Низкий</div>
+  </div>
+</div>
+

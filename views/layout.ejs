@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="<%= theme %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= pageTitle %> — Планировщик</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <div class="top-bar">
+      <div class="greeting">
+        <div class="date">
+          <%
+            const days = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+            const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+            const today = new Date();
+          %>
+          <%= days[today.getDay()] %>, <%= today.getDate() %> <%= months[today.getMonth()] %>
+        </div>
+        <div class="name">Привет, <%= user.name %></div>
+      </div>
+      <div class="actions">
+        <form method="POST" action="/theme" class="inline-form">
+          <button type="submit" class="icon-btn" title="Сменить тему">
+            <i class="ti <%= theme === 'dark' ? 'ti-sun' : 'ti-moon' %>"></i>
+          </button>
+        </form>
+        <a href="/logout" class="icon-btn" title="Выйти">
+          <i class="ti ti-logout"></i>
+        </a>
+        <div class="avatar"><%= user.name.charAt(0).toUpperCase() %></div>
+      </div>
+    </div>
+
+    <!-- НАВИГАЦИЯ -->
+    <nav class="tabs">
+      <a href="/" class="<%= activeTab === 'today' ? 'active' : '' %>">
+        <i class="ti ti-bolt"></i> Сегодня
+      </a>
+      <a href="/calendar" class="<%= activeTab === 'calendar' ? 'active' : '' %>">
+        <i class="ti ti-calendar"></i> Календарь
+      </a>
+      <a href="/all" class="<%= activeTab === 'all' ? 'active' : '' %>">
+        <i class="ti ti-list"></i> Все задачи
+      </a>
+      <a href="/summary" class="<%= activeTab === 'summary' ? 'active' : '' %>">
+        <i class="ti ti-chart-pie"></i> Сводка
+      </a>
+    </nav>
+
+    <!-- СТАТИСТИКА (Сводка) -->
+    <% if (activeTab === 'summary') { %>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">Сегодня</div>
+          <div class="value"><%= stats.todayCount %></div>
+          <div class="progress">
+            <div style="width: <%= stats.todayCount > 0 ? Math.min(100, (stats.doneCount/Math.max(stats.totalCount,1))*100) : 0 %>%"></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Выполнено</div>
+          <div class="value"><%= stats.doneCount %></div>
+          <div class="meta">из <%= stats.totalCount %> всего</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Просрочено</div>
+          <div class="value <%= stats.overdueCount > 0 ? 'red' : '' %>"><%= stats.overdueCount %></div>
+          <div class="meta"><%= stats.overdueCount > 0 ? 'требуют внимания' : 'всё под контролем' %></div>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <%- body %>
+
+  </div>
+</body>
+</html>
